@@ -4,7 +4,7 @@ permissions: {}
 
 on:
   push:
-    branches: [ '*' ]
+    branches: [ '**' ]
   schedule:
     - cron: '32 4 * * 0'
 
