@@ -141,6 +141,7 @@ docs = ["commonmark>=0.9.1,<0.10", "recommonmark>=0.7.1,<0.8", "readthedocs-sphi
 [tool.pixi.feature.dev.dependencies]
 # For coding style, repo QA, and pkg management
 black = ">=26.5.1,<27"
+gh = ">=2.108.0,<3"
 hatch = ">=1.17.1,<2"
 pip = ">=26.0.1,<27"
 pre-commit = ">=4.6.2,<5"
