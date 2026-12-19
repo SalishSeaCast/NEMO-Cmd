@@ -5,7 +5,10 @@ Change Log
 v26.3 (unreleased)
 ==================
 
-*
+* Remove support for Mercurial (``hg``) version control system revision recording,
+  ``nemo_cmd.prepare.get_hg_revision()``,
+  and the ``python-hglib`` dependency.
+  Using a VCS tool other than ``git`` in the ``vcs revisions`` section of a run description YAML file now logs an error, removes the temporary run directory, and exits with status 2.
 
 
 v26.2 (2026-10-27)

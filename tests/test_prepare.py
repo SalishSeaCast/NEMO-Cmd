@@ -22,7 +22,6 @@ from datetime import datetime
 from pathlib import Path
 from unittest.mock import call, Mock, patch
 
-import arrow
 import attr
 import cliff.app
 from dateutil import tz
@@ -1252,24 +1251,55 @@ class TestMakeRestartLinks:
 class TestRecordVcsRevision:
     """Unit tests for `nemo prepare` record_vcs_revisions() function."""
 
-    @patch("nemo_cmd.prepare.get_hg_revision", autospec=True)
-    def test_no_vcs_revisions_stanza_in_run_desc(self, m_get_hg_rev):
-        nemo_cmd.prepare.record_vcs_revisions({}, Path("tmp_run_dir"))
-        assert not m_get_hg_rev.called
+    def test_no_vcs_revisions_stanza_in_run_desc(self, monkeypatch, tmp_path):
+        calls = []
 
-    @patch("nemo_cmd.prepare.write_repo_rev_file", autospec=True)
-    def test_write_repo_rev_file(self, m_write, tmpdir):
-        nemo_code_repo = tmpdir.ensure_dir("NEMO-3.6-code")
+        def fake_write_repo_rev_file(repo, run_dir, vcs_func):
+            calls.append((repo, run_dir, vcs_func))
+
+        monkeypatch.setattr(
+            nemo_cmd.prepare, "write_repo_rev_file", fake_write_repo_rev_file
+        )
+        nemo_cmd.prepare.record_vcs_revisions({}, tmp_path / "tmp_run_dir")
+        assert calls == []
+
+    def test_write_repo_rev_file(self, monkeypatch, tmp_path):
+        calls = []
+
+        def fake_write_repo_rev_file(repo, run_dir, vcs_func):
+            calls.append((repo, run_dir, vcs_func))
+
+        monkeypatch.setattr(
+            nemo_cmd.prepare, "write_repo_rev_file", fake_write_repo_rev_file
+        )
+        nemo_code_repo = tmp_path / "NEMO-3.6-code"
+        nemo_code_repo.mkdir()
+        run_dir = tmp_path / "tmp_run_dir"
+        run_desc = {
+            "paths": {"forcing": "NEMO-forcing/"},
+            "vcs revisions": {"git": [str(nemo_code_repo)]},
+        }
+        nemo_cmd.prepare.record_vcs_revisions(run_desc, run_dir)
+        assert calls == [(nemo_code_repo, run_dir, nemo_cmd.prepare.get_git_revision)]
+
+    def test_unsupported_vcs_tool(self, caplog, tmp_path):
+        nemo_code_repo = tmp_path / "NEMO-3.6-code"
+        nemo_code_repo.mkdir()
+        run_dir = tmp_path / "tmp_run_dir"
+        run_dir.mkdir()
         run_desc = {
             "paths": {"forcing": "NEMO-forcing/"},
             "vcs revisions": {"hg": [str(nemo_code_repo)]},
         }
-        nemo_cmd.prepare.record_vcs_revisions(run_desc, Path("tmp_run_dir"))
-        assert m_write.call_args_list[-1] == call(
-            Path(str(nemo_code_repo)),
-            Path("tmp_run_dir"),
-            nemo_cmd.prepare.get_hg_revision,
+        with pytest.raises(SystemExit) as exc_info:
+            nemo_cmd.prepare.record_vcs_revisions(run_desc, run_dir)
+        assert exc_info.value.code == 2
+        assert caplog.records[0].levelname == "ERROR"
+        assert (
+            caplog.messages[0]
+            == 'Unsupported VCS tool "hg" in "vcs revisions" section - only git is supported'
         )
+        assert not run_dir.exists()
 
 
 @attr.s
@@ -1482,228 +1512,6 @@ class TestGetGitRevision:
         )
         assert caplog.records[0].levelname == "WARNING"
         expected = f"There are uncommitted changes in {git_repo}"
-        assert caplog.messages[0] == expected
-        expected = ["uncommitted changes:", "M foo/uncommitted_baz.py"]
-        assert repo_rev_file_lines[-2:] == expected
-
-
-@attr.s
-class MockHgRevision:
-    rev = attr.ib(default=b"43")
-    node = attr.ib(default=b"f7d21a1dfad4")
-    tags = attr.ib(default=b"tip")
-    author = attr.ib(default=b"Doug Latornell <dlatornell@example.com>")
-    date = attr.ib(default=arrow.get("2019-10-25 19:30:43").naive)
-    files = attr.ib(default=[b"foo/bar.py", b"foo/baz.py"])
-    desc = attr.ib(
-        default=b"Refactor the Frobnitzicator class\n\nImprove disambiguation\n"
-    )
-
-
-class TestGetHgRevision:
-    """Unit tests for `nemo prepare` _get_hg_revision() function."""
-
-    def test_non_existent_repo(self, caplog, tmp_path):
-        hg_repo = tmp_path / "hg-repo"
-        repo_rev_file_lines = nemo_cmd.prepare.get_hg_revision(
-            hg_repo, tmp_path / "tmp_run_dir"
-        )
-        assert repo_rev_file_lines == []
-        assert caplog.records[0].levelname == "WARNING"
-        expected = f"revision and status requested for non-existent repo: {hg_repo}"
-        assert caplog.messages[0] == expected
-
-    def test_repo_root_not_found(self, caplog, tmp_path):
-        hg_repo = tmp_path / "hg-repo"
-        hg_repo.mkdir()
-        with pytest.raises(SystemExit):
-            nemo_cmd.prepare.get_hg_revision(hg_repo, tmp_path / "tmp_run_dir")
-        assert caplog.records[0].levelname == "ERROR"
-        expected = f"unable to find Mercurial repo root in or above {hg_repo}"
-        assert caplog.messages[0] == expected
-
-    def test_repo_rev_file_lines(self, tmp_path, monkeypatch):
-        @attr.s
-        class MockHgRepo:
-            repo_path = attr.ib()
-
-            def __enter__(self):
-                return self
-
-            def __exit__(self, exc_type, exc_val, exc_tb):
-                pass
-
-            def parents(self):
-                return [MockHgRevision()]
-
-            def status(
-                self,
-                rev=None,
-                change=None,
-                modified=None,
-                added=None,
-                removed=None,
-                deleted=None,
-                copies=None,
-            ):
-                return (
-                    [(b"M", b"foo/bar.py"), (b"M", b"foo/baz.py")]
-                    if change is not None
-                    else []
-                )
-
-        monkeypatch.setattr(nemo_cmd.prepare.hglib, "open", MockHgRepo)
-
-        hg_repo = tmp_path / "hg-repo"
-        hg_repo.mkdir()
-        repo_rev_file_lines = nemo_cmd.prepare.get_hg_revision(
-            hg_repo, tmp_path / "tmp_run_dir"
-        )
-        formatted_datetime = (
-            arrow.get("2019-10-25 19:30:43")
-            .replace(tzinfo=tz.tzlocal())
-            .format("ddd MMM DD HH:mm:ss YYYY ZZ")
-        )
-        expected = [
-            f"changset:   43:f7d21a1dfad4",
-            f"tag:        tip",
-            f"user:       Doug Latornell <dlatornell@example.com>",
-            f"date:       {formatted_datetime}",
-            f"files:      foo/bar.py foo/baz.py",
-            f"description:",
-            f"Refactor the Frobnitzicator class",
-            f"",
-            f"Improve disambiguation",
-        ]
-        assert repo_rev_file_lines == expected
-
-    def test_repo_rev_file_lines_w_tag(self, tmp_path, monkeypatch):
-        @attr.s
-        class MockHgRepo:
-            repo_path = attr.ib()
-
-            def __enter__(self):
-                return self
-
-            def __exit__(self, exc_type, exc_val, exc_tb):
-                pass
-
-            def parents(self):
-                return [MockHgRevision(tags=b"tip PROD-nowcast-green-201812")]
-
-            def status(
-                self,
-                rev=None,
-                change=None,
-                modified=None,
-                added=None,
-                removed=None,
-                deleted=None,
-                copies=None,
-            ):
-                return (
-                    [(b"M", b"foo/bar.py"), (b"M", b"foo/baz.py")]
-                    if change is not None
-                    else []
-                )
-
-        monkeypatch.setattr(nemo_cmd.prepare.hglib, "open", MockHgRepo)
-
-        hg_repo = tmp_path / "hg-repo"
-        hg_repo.mkdir()
-        repo_rev_file_lines = nemo_cmd.prepare.get_hg_revision(
-            hg_repo, tmp_path / "tmp_run_dir"
-        )
-        assert "tag:        tip PROD-nowcast-green-201812" in repo_rev_file_lines
-
-    def test_repo_rev_file_lines_w_uncommited_cng(self, caplog, tmp_path, monkeypatch):
-        @attr.s
-        class MockHgRepo:
-            repo_path = attr.ib()
-
-            def __enter__(self):
-                return self
-
-            def __exit__(self, exc_type, exc_val, exc_tb):
-                pass
-
-            def parents(self):
-                return [MockHgRevision(tags=b"tip PROD-nowcast-green-201812")]
-
-            def status(
-                self,
-                rev=None,
-                change=None,
-                modified=None,
-                added=None,
-                removed=None,
-                deleted=None,
-                copies=None,
-            ):
-                return (
-                    [(b"M", b"foo/bar.py"), (b"M", b"foo/baz.py")]
-                    if change is not None
-                    else [(b"M", b"foo/uncommitted_bar.py")]
-                )
-
-        monkeypatch.setattr(nemo_cmd.prepare.hglib, "open", MockHgRepo)
-
-        hg_repo = tmp_path / "hg-repo"
-        hg_repo.mkdir()
-        repo_rev_file_lines = nemo_cmd.prepare.get_hg_revision(
-            hg_repo, tmp_path / "tmp_run_dir"
-        )
-        assert caplog.records[0].levelname == "WARNING"
-        expected = f"There are uncommitted changes in {hg_repo}"
-        assert caplog.messages[0] == expected
-        expected = ["uncommitted changes:", "M foo/uncommitted_bar.py"]
-        assert repo_rev_file_lines[-2:] == expected
-
-    def test_repo_rev_file_lines_ignore_cfg_txt_full_key_list_txt(
-        self, caplog, tmp_path, monkeypatch
-    ):
-        @attr.s
-        class MockHgRepo:
-            repo_path = attr.ib()
-
-            def __enter__(self):
-                return self
-
-            def __exit__(self, exc_type, exc_val, exc_tb):
-                pass
-
-            def parents(self):
-                return [MockHgRevision(tags=b"tip PROD-nowcast-green-201812")]
-
-            def status(
-                self,
-                rev=None,
-                change=None,
-                modified=None,
-                added=None,
-                removed=None,
-                deleted=None,
-                copies=None,
-            ):
-                return (
-                    [(b"M", b"foo/bar.py"), (b"M", b"foo/baz.py")]
-                    if change is not None
-                    else [
-                        (b"M", b"foo/uncommitted_baz.py"),
-                        (b"M", b"SalishSeaCast/CONFIG/cfg.txt"),
-                        (b"M", b"NEMOGCM/TOOLS/COMPILE/full_key_list.txt"),
-                    ]
-                )
-
-        monkeypatch.setattr(nemo_cmd.prepare.hglib, "open", MockHgRepo)
-
-        hg_repo = tmp_path / "hg-repo"
-        hg_repo.mkdir()
-        repo_rev_file_lines = nemo_cmd.prepare.get_hg_revision(
-            hg_repo, tmp_path / "tmp_run_dir"
-        )
-        assert caplog.records[0].levelname == "WARNING"
-        expected = f"There are uncommitted changes in {hg_repo}"
         assert caplog.messages[0] == expected
         expected = ["uncommitted changes:", "M foo/uncommitted_baz.py"]
         assert repo_rev_file_lines[-2:] == expected

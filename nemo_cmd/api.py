@@ -117,7 +117,7 @@ def prepare(run_desc_file, nocheck_init=False):
     A temporary run directory is created, and symbolic links
     are created in the directory to the files and directories specified
     to run NEMO.
-    Version control system (Git or Mercurial) details are recorded in the directory
+    Version control system (Git) details are recorded in the directory
     for the NEMO and XIOS repositories that the symlinks point to.
     The path to the run directory is returned.
 

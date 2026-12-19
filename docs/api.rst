@@ -55,7 +55,7 @@ The :ref:`SalishSeaCmdProcessor` package :kbd:`SalishSeaCmd` is an example of su
 
 .. autofunction:: nemo_cmd.prepare.copy_run_set_files
 
-.. autofunction:: nemo_cmd.prepare.get_hg_revision
+.. autofunction:: nemo_cmd.prepare.get_git_revision
 
 .. autofunction:: nemo_cmd.prepare.get_n_processors
 
