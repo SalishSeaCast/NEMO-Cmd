@@ -48,6 +48,7 @@ It is sufficient to run the test suite in the dev environment. Do not run tests 
 
 ## Git Commits and Remote Actions
 - **Committing:** Agents may commit changes automatically on their working branch once formatting checks and tests pass.
+- **Documentation checks:** When changing files under `docs/` or public Python docstrings, run both `pixi run -e docs docs` and `pixi run -e docs linkcheck` before committing or opening a pull request.
 - **Confirmation required:** Wait for explicit user confirmation before pushing branches, opening a pull request, or deleting a worktree/branch.
 - **Commit message format:**
   - Start with an imperative sentence (≤50 characters, no period).
