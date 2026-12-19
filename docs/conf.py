@@ -70,10 +70,8 @@ autodoc_mock_imports = [
     "cliff",
     "cliff.command",
     "cliff.commandmanager",
-    "dateutil",
     "f90nml",
     "git",
-    "hglib",
     "yaml",
 ]
 

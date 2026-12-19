@@ -34,10 +34,8 @@ import xml.etree.ElementTree
 
 import arrow
 import cliff.command
-from dateutil import tz
 import f90nml
 import git
-import hglib
 import yaml
 
 from nemo_cmd import fspath, resolved_path, expanded_path
@@ -940,14 +938,20 @@ def record_vcs_revisions(run_desc, run_dir):
     """
     if "vcs revisions" not in run_desc:
         return
-    vcs_funcs = {"git": get_git_revision, "hg": get_hg_revision}
     vcs_tools = get_run_desc_value(run_desc, ("vcs revisions",), run_dir=run_dir)
     for vcs_tool in vcs_tools:
+        if vcs_tool != "git":
+            logger.error(
+                f'Unsupported VCS tool "{vcs_tool}" in "vcs revisions" section - '
+                f"only git is supported"
+            )
+            remove_run_dir(run_dir)
+            raise SystemExit(2)
         repos = get_run_desc_value(
             run_desc, ("vcs revisions", vcs_tool), run_dir=run_dir
         )
         for repo in repos:
-            write_repo_rev_file(Path(repo), run_dir, vcs_funcs[vcs_tool])
+            write_repo_rev_file(Path(repo), run_dir, get_git_revision)
 
 
 def write_repo_rev_file(repo, run_dir, vcs_func):
@@ -957,7 +961,7 @@ def write_repo_rev_file(repo, run_dir, vcs_func):
     The file name is the repository directory name with :kbd:`_rev.txt`
     appended.
 
-    :param repo: Path of Mercurial repository to get revision and status
+    :param repo: Path of Git repository to get revision and status
                  information from.
     :type repo: :py:class:`pathlib.Path`
 
@@ -985,7 +989,7 @@ def get_git_revision(git_repo, run_dir):
     Files named :file:`CONFIG/cfg.txt` and
     :file:`TOOLS/COMPILE/full_key_list.txt` are ignored because they change
     frequently but the changes generally of no consequence;
-    see https://github.com/SalishSea/CastNEMO-Cmd/issues/18.
+    see https://github.com/SalishSeaCast/NEMO-Cmd/issues/18.
 
     :param git_repo: Path of Git repository to get revision and status information from.
     :type git_repo: :py:class:`pathlib.Path`
@@ -1042,80 +1046,6 @@ def get_git_revision(git_repo, run_dir):
             logger.warning(f"There are uncommitted changes in {repo_path}")
             repo_rev_file_lines.append("uncommitted changes:")
             repo_rev_file_lines.extend(f"{d.change_type} {d.a_path}" for d in diffs)
-    return repo_rev_file_lines
-
-
-def get_hg_revision(hg_repo, run_dir):
-    """Gather revision and status information from a Mercurial repo.
-
-    Effectively record the output of :command:`hg parents -v` and
-    :command:`hg status -mardC`.
-
-    Files named :file:`CONFIG/cfg.txt` and
-    :file:`TOOLS/COMPILE/full_key_list.txt` are ignored because they change
-    frequently but the changes generally of no consequence;
-    see https://github.com/SalishSeaCast/NEMO-Cmd/issues/18.
-
-    :param hg_repo: Path of Mercurial repository to get revision and status
-                    information from.
-    :type hg_repo: :py:class:`pathlib.Path`
-
-    :param run_dir: Path of the temporary run directory.
-    :type run_dir: :py:class:`pathlib.Path`
-
-    :returns: Mercurial repository revision and status information strings.
-    :rtype: list
-    """
-    if not hg_repo.exists():
-        logger.warning(
-            f"revision and status requested for non-existent repo: {hg_repo}"
-        )
-        return []
-    repo_path = copy(hg_repo)
-    while fspath(hg_repo) != repo_path.root:
-        try:
-            with hglib.open(fspath(hg_repo)) as hg:
-                parents = hg.parents()
-                files = [f[1] for f in hg.status(change=[parents[0].rev])]
-                status = hg.status(
-                    modified=True, added=True, removed=True, deleted=True, copies=True
-                )
-            break
-        except hglib.error.ServerError:
-            hg_repo = hg_repo.parent
-    else:
-        logger.error(f"unable to find Mercurial repo root in or above {repo_path}")
-        remove_run_dir(run_dir)
-        raise SystemExit(2)
-    revision = parents[0]
-    repo_rev_file_lines = [
-        f"changset:   {revision.rev.decode()}:{revision.node.decode()}"
-    ]
-    if revision.tags:
-        repo_rev_file_lines.append(f"tag:        {revision.tags.decode()}")
-    if len(parents) > 1:
-        repo_rev_file_lines.extend(
-            f"parent:     {parent.rev.decode()}:{parent.node.decode()}"
-            for parent in parents
-        )
-    date = arrow.get(revision.date).replace(tzinfo=tz.tzlocal())
-    repo_rev_file_lines.extend(
-        [
-            f"user:       {revision.author.decode()}",
-            f"date:       {date.format('ddd MMM DD HH:mm:ss YYYY ZZ')}",
-            f"files:      {' '.join(f.decode() for f in files)}",
-            f"description:",
-        ]
-    )
-    repo_rev_file_lines.extend(line.decode() for line in revision.desc.splitlines())
-    ignore = ("CONFIG/cfg.txt", "TOOLS/COMPILE/full_key_list.txt")
-    for s in copy(status):
-        if s[1].decode().endswith(ignore):
-            status.remove(s)
-    if status:
-        logger.warning(f"There are uncommitted changes in {repo_path}")
-        repo_rev_file_lines.append("uncommitted changes:")
-        repo_rev_file_lines.extend(f"{s[0].decode()} {s[1].decode()}" for s in status)
     return repo_rev_file_lines
 
 

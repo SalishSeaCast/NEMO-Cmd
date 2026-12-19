@@ -27,7 +27,7 @@ The NEMO command processor,
 is a command-line tool for doing various operations associated with running the `NEMO`_ ocean model.
 It is provided by the `NEMO-Cmd package`_.
 
-.. _NEMO: https://www.nemo-ocean.eu/
+.. _NEMO: https://nemo-ocean.eu/
 .. _NEMO-Cmd package: https://github.com/SalishSeaCast/NEMO-Cmd
 
 The :py:obj:`NEMO-Cmd` package is a Python package.
