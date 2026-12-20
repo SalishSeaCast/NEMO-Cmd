@@ -97,7 +97,7 @@ For example:
                             wait for on waitjob. Waitjob is the queue job number
       --queue-job-cmd {qsub,sbatch}
                             Command to use to submit the bash script to execute
-                            the NEMO run; defaults to qsub.
+                            the NEMO run; defaults to sbatch.
       -q, --quiet           don't show the run directory path or job submission
                             message
 
@@ -158,7 +158,7 @@ The results are gathered in the specified results directory.
                             wait for on waitjob. Waitjob is the queue job number
       --queue-job-cmd {qsub,sbatch}
                             Command to use to submit the bash script to execute
-                            the NEMO run; defaults to qsub.
+                            the NEMO run; defaults to sbatch.
       -q, --quiet           don't show the run directory path or job submission
                             message
 
@@ -179,7 +179,7 @@ The :command:`run` sub-command does the following:
    * executes the :ref:`nemo-gather` to collect the run description and results files into the results directory
 
 #. Submit the job script to the queue manager via the command given by the ``--queue-job-cmd`` option
-   (which defaults to :command:`qsub`).
+   (which defaults to :command:`sbatch`).
 
 See the :ref:`RunDescriptionFileStructure` section for details of the run description YAML file.
 

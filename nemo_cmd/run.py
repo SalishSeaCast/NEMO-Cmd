@@ -116,10 +116,10 @@ class Run(cliff.command.Command):
             dest="queue_job_cmd",
             type=str,
             choices={"qsub", "sbatch"},
-            default="qsub",
+            default="sbatch",
             help="""
             Command to use to submit the bash script to execute the NEMO run;
-            defaults to qsub.
+            defaults to sbatch.
             """,
         )
         parser.add_argument(
@@ -162,7 +162,7 @@ def run(
     no_deflate=False,
     no_submit=False,
     waitjob=0,
-    queue_job_cmd="qsub",
+    queue_job_cmd="sbatch",
     quiet=False,
 ):
     """Create and populate a temporary run directory, and a run script,
@@ -198,7 +198,7 @@ def run(
                         wait for on waitjob.  Waitjob is the queue job number
 
     :param str queue_job_cmd: Command to use to submit the bash script to
-                              execute the NEMO run.
+                              execute the NEMO run; defaults to ``sbatch``.
 
     :param boolean quiet: Don't show the run directory path message;
                           the default is to show the temporary run directory
@@ -253,7 +253,7 @@ def run(
     except OSError:
         logger.error(
             f"{queue_job_cmd} not found. Please confirm the correct job submission command "
-            f"(qsub or sbatch) for this platform and use the --job-queue-cmd command-line option."
+            f"(qsub or sbatch) for this platform and use the --queue-job-cmd command-line option."
         )
         # Remove the temporary run directory
         time.sleep(0.1)
