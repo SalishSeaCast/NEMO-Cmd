@@ -53,7 +53,7 @@ class TestParser:
         assert not parsed_args.nocheck_init
         assert not parsed_args.no_submit
         assert parsed_args.waitjob == 0
-        assert parsed_args.queue_job_cmd == "qsub"
+        assert parsed_args.queue_job_cmd == "sbatch"
         assert not parsed_args.quiet
 
     @pytest.mark.parametrize(
@@ -458,6 +458,58 @@ class TestRun:
         )
         assert p_run_dir.join("NEMO.sh").check(file=True)
         assert qsb_msg == "msg"
+
+
+class TestRunDefaults:
+    """Unit tests for default arguments of nemo_cmd.run.run()."""
+
+    def test_run_default_queue_job_cmd(self, monkeypatch, tmp_path):
+        run_dir = tmp_path / "run_dir"
+        run_dir.mkdir()
+        results_dir = tmp_path / "results_dir"
+        recorded = {}
+
+        def fake_prepare(desc_file, nocheck_init):
+            return run_dir
+
+        def fake_load_run_desc(desc_file):
+            return {"output": {"separate XIOS server": False, "XIOS servers": 0}}
+
+        def fake_get_n_processors(run_desc, run_dir):
+            return 144
+
+        def fake_build_batch_script(
+            run_desc,
+            desc_file,
+            nemo_processors,
+            xios_processors,
+            no_deflate,
+            max_deflate_jobs,
+            results_dir,
+            run_dir,
+            queue_job_cmd,
+        ):
+            recorded["queue_job_cmd"] = queue_job_cmd
+            return "script"
+
+        def fake_check_output(cmd, universal_newlines=True):
+            recorded["cmd"] = cmd
+            return "Submitted batch job 12345"
+
+        monkeypatch.setattr(nemo_cmd.run.api, "prepare", fake_prepare)
+        monkeypatch.setattr(nemo_cmd.run, "load_run_desc", fake_load_run_desc)
+        monkeypatch.setattr(nemo_cmd.run, "get_n_processors", fake_get_n_processors)
+        monkeypatch.setattr(
+            nemo_cmd.run, "_build_batch_script", fake_build_batch_script
+        )
+        monkeypatch.setattr(nemo_cmd.run.subprocess, "check_output", fake_check_output)
+
+        submit_job_msg = nemo_cmd.run.run(Path("nemo.yaml"), str(results_dir))
+
+        assert recorded["queue_job_cmd"] == "sbatch"
+        assert recorded["cmd"] == ["sbatch", "NEMO.sh"]
+        assert (run_dir / "NEMO.sh").read_text() == "script"
+        assert submit_job_msg == "Submitted batch job 12345"
 
 
 class TestBuiltBatchScript:

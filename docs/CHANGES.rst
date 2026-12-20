@@ -5,6 +5,9 @@ Change Log
 v26.3 (unreleased)
 ==================
 
+* Change the default for the ``nemo run`` ``--queue-job-cmd`` command-line option
+  and the ``queue_job_cmd`` parameter of ``nemo_cmd.run.run()`` from ``qsub`` to ``sbatch``.
+
 * Remove support for Mercurial (``hg``) version control system revision recording,
   ``nemo_cmd.prepare.get_hg_revision()``,
   and the ``python-hglib`` dependency.
