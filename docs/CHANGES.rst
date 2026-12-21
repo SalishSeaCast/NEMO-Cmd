@@ -5,6 +5,10 @@ Change Log
 v26.3 (unreleased)
 ==================
 
+* Change from ``black`` to `Ruff`_ (via ``pre-commit``) for code formatting and linting.
+
+  .. _Ruff: https://github.com/astral-sh/ruff
+
 * Change the default for the ``nemo run`` ``--queue-job-cmd`` command-line option
   and the ``queue_job_cmd`` parameter of ``nemo_cmd.run.run()`` from ``qsub`` to ``sbatch``.
 
