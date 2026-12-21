@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 #
 # NEMO Nowcast Framework documentation build configuration file
 #
@@ -13,9 +12,9 @@
 # documentation root, use os.path.abspath to make it absolute, like shown here.
 #
 
+import importlib.metadata
 import os
 import sys
-import importlib.metadata
 import tomllib
 from pathlib import Path
 

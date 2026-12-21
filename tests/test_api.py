@@ -29,7 +29,7 @@ import yaml
 import nemo_cmd.api
 
 
-class TestRunDescription(object):
+class TestRunDescription:
     def test_no_arguments(self):
         run_desc = nemo_cmd.api.run_description()
         expected = {
@@ -113,7 +113,7 @@ class TestRunDescription(object):
         assert run_desc == expected
 
 
-class TestRunSubcommand(object):
+class TestRunSubcommand:
     def test_command_not_found_raised(self):
         app = Mock(spec=cliff.app.App)
         app_args = Mock(debug=True)
@@ -160,7 +160,7 @@ class TestPbsCommon:
 
         re: issue#16
         """
-        desc_file = StringIO("run_id: foo\n" "walltime: 01:02:03\n")
+        desc_file = StringIO("run_id: foo\nwalltime: 01:02:03\n")
         run_desc = yaml.safe_load(desc_file)
         pbs_directives = nemo_cmd.api.pbs_common(run_desc, 42, "me@example.com", "foo/")
         assert "walltime=1:02:03" in pbs_directives
@@ -170,7 +170,7 @@ class TestPbsCommon:
 
         re: issue#16
         """
-        desc_file = StringIO("run_id: foo\n" "walltime: 1:02:03\n")
+        desc_file = StringIO("run_id: foo\nwalltime: 1:02:03\n")
         run_desc = yaml.safe_load(desc_file)
         pbs_directives = nemo_cmd.api.pbs_common(run_desc, 42, "me@example.com", "foo/")
         assert "walltime=1:02:03" in pbs_directives

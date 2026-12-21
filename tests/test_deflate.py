@@ -26,8 +26,8 @@ from types import SimpleNamespace
 
 import pytest
 
-import nemo_cmd.main
 import nemo_cmd.deflate
+import nemo_cmd.main
 
 
 @pytest.fixture
@@ -58,7 +58,7 @@ class TestParser:
     def test_jobs_option(self, deflate_cmd):
         parser = deflate_cmd.get_parser("nemo deflate")
         assert parser._actions[2].dest == "jobs"
-        assert parser._actions[2].type == int
+        assert parser._actions[2].type is int
         assert parser._actions[2].default == math.floor(multiprocessing.cpu_count() / 2)
         assert parser._actions[2].help
 

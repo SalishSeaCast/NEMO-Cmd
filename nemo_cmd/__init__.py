@@ -18,4 +18,6 @@
 
 # Make fspath.fspath() and fspath.resolved_path() available in the nemo_cmd
 # namespace
-from nemo_cmd.fspath import fspath, expanded_path, resolved_path
+from nemo_cmd.fspath import expanded_path, fspath, resolved_path
+
+__all__ = ["expanded_path", "fspath", "resolved_path"]

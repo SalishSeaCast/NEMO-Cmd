@@ -31,8 +31,8 @@
 - `.pre-commit-config.yaml`: Pre-commit hooks configuration for formatting and linting.
 
 ## Code Style
-- **Formatter & Pre-Commit Hooks:** Code formatting is enforced using `black` via [pre-commit](https://pre-commit.com/) hooks.
-- Ensure any code changes conform to code formatting check before committing.
+- **Formatter, Linter & Pre-Commit Hooks:** Code formatting and linting are enforced using `ruff` via [pre-commit](https://pre-commit.com/) hooks (`ruff-check --fix` and `ruff-format`).
+- Ensure any code changes pass formatting and linting checks before committing.
 
 ### Unit Tests
 For new and updated tests:
