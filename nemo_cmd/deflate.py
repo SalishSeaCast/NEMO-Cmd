@@ -24,10 +24,10 @@ Deflate variables in netCDF files using Lempel-Ziv compression.
 import logging
 import math
 import multiprocessing
-from pathlib import Path
 import shlex
 import subprocess
 import time
+from pathlib import Path
 
 import attr
 import cliff.command
@@ -80,7 +80,7 @@ class Deflate(cliff.command.Command):
 
 
 @attr.s
-class DeflateJob(object):
+class DeflateJob:
     """netCDF file deflation job."""
 
     #: Path/name of the netCDF file to deflate.
@@ -153,7 +153,7 @@ def deflate(filepaths, max_concurrent_jobs):
 
 def _launch_initial_jobs(jobs, max_concurrent_jobs):
     jobs_in_progress = {}
-    for process in range(int(max_concurrent_jobs)):
+    for _ in range(int(max_concurrent_jobs)):
         try:
             job = jobs.pop(0)
         except IndexError:

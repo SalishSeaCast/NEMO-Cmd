@@ -59,12 +59,17 @@
 |                            | .. image:: https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/prefix-dev/pixi/main/assets/badge/v0.json                                                                       |
 |                            |     :target: https://pixi.prefix.dev/latest/                                                                                                                                                     |
 |                            |     :alt: Pixi                                                                                                                                                                                   |
+|                            |                                                                                                                                                                                                  |
+|                            | .. raw:: html                                                                                                                                                                                    |
+|                            |                                                                                                                                                                                                  |
+|                            |     <br />                                                                                                                                                                                       |
+|                            |                                                                                                                                                                                                  |
 |                            | .. image:: https://img.shields.io/badge/pre--commit-enabled-brightgreen?logo=pre-commit&logoColor=white                                                                                          |
 |                            |     :target: https://pre-commit.com                                                                                                                                                              |
 |                            |     :alt: pre-commit                                                                                                                                                                             |
-|                            | .. image:: https://img.shields.io/badge/code%20style-black-000000.svg                                                                                                                            |
-|                            |     :target: https://black.readthedocs.io/en/stable/                                                                                                                                             |
-|                            |     :alt: The uncompromising Python code formatter                                                                                                                                               |
+|                            | .. image:: https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json                                                                        |
+|                            |     :target: https://github.com/astral-sh/ruff                                                                                                                                                   |
+|                            |     :alt: Ruff                                                                                                                                                                                   |
 |                            | .. image:: https://img.shields.io/badge/%F0%9F%A5%9A-Hatch-4051b5.svg                                                                                                                            |
 |                            |     :target: https://github.com/pypa/hatch                                                                                                                                                       |
 |                            |     :alt: Hatch project                                                                                                                                                                          |
@@ -167,18 +172,18 @@ Coding Style
 .. image:: https://img.shields.io/badge/pre--commit-enabled-brightgreen?logo=pre-commit&logoColor=white
     :target: https://pre-commit.com
     :alt: pre-commit
-.. image:: https://img.shields.io/badge/code%20style-black-000000.svg
-    :target: https://black.readthedocs.io/en/stable/
-    :alt: The uncompromising Python code formatter
+.. image:: https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json
+    :target: https://github.com/astral-sh/ruff
+    :alt: Ruff
 
 The ``NEMO-Cmd`` package uses Git pre-commit hooks managed by `pre-commit`_ to
-maintain consistent code style and and other aspects of code,
+maintain consistent code style and other aspects of code,
 docs,
 and repo QA.
 
 .. _pre-commit: https://pre-commit.com/
 
-To install the `pre-commit` hooks in a newly cloned repo,
+To install the ``pre-commit`` hooks in a newly cloned repo,
 run :command:`pre-commit install`:
 
 .. code-block:: console
@@ -191,6 +196,48 @@ run :command:`pre-commit install`:
     of the `NEMO-Cmd repository`_
 
 .. _NEMO-Cmd repository: https://github.com/SalishSeaCast/NEMO-Cmd
+
+To run all configured hooks on demand across the entire repository:
+
+.. code-block:: console
+
+    $ pixi run -e dev lint
+
+
+Code Formatting
+---------------
+
+Python code formatting is enforced by `Ruff`_ using the ``ruff-format`` hook in
+:file:`.pre-commit-config.yaml` (via `astral-sh/ruff-pre-commit`_),
+which provides Black-compatible formatting automatically on commit and on pull requests
+via `pre-commit.ci`_.
+
+.. _Ruff: https://github.com/astral-sh/ruff
+.. _astral-sh/ruff-pre-commit: https://github.com/astral-sh/ruff-pre-commit
+.. _pre-commit.ci: https://pre-commit.ci/
+
+
+Linting
+-------
+
+Python linting is enforced by `Ruff`_ using the ``ruff-check`` hook in
+:file:`.pre-commit-config.yaml` with ``args: [--fix]``,
+so safe auto-fixes are applied automatically on commit and by `pre-commit.ci`_.
+
+The active lint rule sets are configured in :file:`pyproject.toml` under
+``[tool.ruff.lint]``:
+
+* ``E`` (pycodestyle errors, with ``E501`` line-length ignored in favour of ``ruff-format``)
+* ``F`` (Pyflakes)
+* ``I`` (isort import sorting)
+* ``UP`` (pyupgrade)
+* ``B`` (flake8-bugbear)
+
+.. tip::
+    Because ``ruff`` is managed via ``pre-commit`` rather than installed in the Pixi
+    ``dev`` environment, for occasional one-off commands (like ``ruff rule B904`` to
+    read a rule's docs, or trying out new rules), you can still run
+    :command:`pixi exec --spec ruff ruff ...`.
 
 
 .. _NEMO-CmdBuildingTheDocumentation:

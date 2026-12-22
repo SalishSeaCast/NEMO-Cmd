@@ -27,8 +27,8 @@ and by other software.
 import datetime
 import logging
 import os
-from pathlib import Path
 import subprocess
+from pathlib import Path
 
 import cliff.commandmanager
 import yaml
@@ -280,7 +280,7 @@ def run_in_subprocess(run_id, run_desc, results_dir):
     :type results_dir: str
     """
     yaml_file = f"{run_id}_subprocess_run.yaml"
-    with open(yaml_file, "wt") as f:
+    with open(yaml_file, "w") as f:
         yaml.dump(run_desc, f, default_flow_style=False)
     cmd = ["salishsea", "run"]
     cmd.extend([yaml_file, results_dir])
@@ -403,7 +403,7 @@ def td2hms(timedelta):
     seconds = int(timedelta.total_seconds())
     periods = (("hour", 60 * 60), ("minute", 60), ("second", 1))
     hms = []
-    for period_name, period_seconds in periods:
+    for _, period_seconds in periods:
         period_value, seconds = divmod(seconds, period_seconds)
         hms.append(period_value)
     return f"{hms[0]}:{hms[1]:02d}:{hms[2]:02d}"

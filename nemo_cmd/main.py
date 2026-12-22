@@ -30,8 +30,6 @@ import sys
 import cliff.app
 import cliff.commandmanager
 
-import nemo_cmd
-
 
 class NEMO_App(cliff.app.App):
     CONSOLE_MESSAGE_FORMAT = "%(name)s %(levelname)s: %(message)s"

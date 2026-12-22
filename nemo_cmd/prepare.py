@@ -22,15 +22,15 @@ Sets up the necessary symbolic links for a NEMO run
 in a specified directory and changes the pwd to that directory.
 """
 
-from copy import copy, deepcopy
 import functools
 import logging
 import os
-from pathlib import Path
 import shutil
 import tempfile
 import time
 import xml.etree.ElementTree
+from copy import copy, deepcopy
+from pathlib import Path
 
 import arrow
 import cliff.command
@@ -38,7 +38,7 @@ import f90nml
 import git
 import yaml
 
-from nemo_cmd import fspath, resolved_path, expanded_path
+from nemo_cmd import expanded_path, fspath, resolved_path
 from nemo_cmd.combine import find_rebuild_nemo_script
 
 logger = logging.getLogger(__name__)
@@ -136,7 +136,7 @@ def load_run_desc(desc_file):
     :returns: Contents of run description file parsed from YAML into a dict.
     :rtype: dict
     """
-    with open(fspath(desc_file), "rt") as f:
+    with open(fspath(desc_file)) as f:
         run_desc = yaml.safe_load(f)
     return run_desc
 
@@ -188,7 +188,7 @@ def get_run_desc_value(
         )
         if run_dir:
             remove_run_dir(run_dir)
-        raise SystemExit(2)
+        raise SystemExit(2) from None
     if expand_path:
         value = expanded_path(value)
     if resolve_path:
@@ -353,7 +353,7 @@ def make_namelists(run_set_dir, run_desc, run_dir, agrif_n=None):
         if agrif_n is not None:
             namelist_dest = f"{agrif_n}_{namelist_filename}"
             keys = (
-                f"namelists",
+                "namelists",
                 f"AGRIF_{agrif_n}",
                 namelist_filename,
             )
@@ -367,11 +367,11 @@ def make_namelists(run_set_dir, run_desc, run_dir, agrif_n=None):
                     with nl_path.open("rt") as f:
                         namelist.writelines(f.readlines())
                         namelist.write("\n\n")
-                except IOError as e:
+                except OSError as e:
                     logger.error(e)
                     namelist.close()
                     remove_run_dir(run_dir)
-                    raise SystemExit(2)
+                    raise SystemExit(2) from None
         ref_namelist = namelist_filename.replace("_cfg", "_ref")
         if ref_namelist not in namelists:
             ref_namelist_source = nemo_config_dir / config_name / "EXP00" / ref_namelist
@@ -421,7 +421,7 @@ def set_mpi_decomposition(namelist_filename, run_desc, run_dir):
             "processors in the i (longitude) and j (latitude) dimensions."
         )
         remove_run_dir(run_dir)
-        raise SystemExit(2)
+        raise SystemExit(2) from None
     patch = {
         "nammpp": {
             "jpni": jpni,
@@ -650,7 +650,7 @@ def _set_xios_server_mode(run_desc, run_dir):
             "and how many of them to use."
         )
         remove_run_dir(run_dir)
-        raise SystemExit(2)
+        raise SystemExit(2) from None
     tree = xml.etree.ElementTree.parse(fspath(run_dir / "iodef.xml"))
     root = tree.getroot()
     using_server = root.find('context[@id="xios"]//variable[@id="using_server"]')
@@ -779,7 +779,7 @@ def make_forcing_links(run_desc, run_dir):
                 if link_checker is not None:
                     logger.error(f"unknown forcing link checker: {link_checker}")
                     remove_run_dir(run_dir)
-                    raise SystemExit(2)
+                    raise SystemExit(2) from None
 
 
 def _resolve_forcing_path(run_desc, keys, run_dir):
@@ -1032,7 +1032,7 @@ def get_git_revision(git_repo, run_dir):
             f"author: {commit.author}",
             f"date:   {author_datetime.format('ddd MMM DD HH:mm:ss YYYY ZZ')}",
             f"files:  {' '.join(d.a_path for d in commit.diff('HEAD~1'))}",
-            f"message:",
+            "message:",
             f"{commit.message}",
         ]
     )

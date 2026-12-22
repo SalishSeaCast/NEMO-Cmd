@@ -24,11 +24,11 @@ Prepare for, execute, and gather the results of a run of the NEMO model.
 import datetime
 import logging
 import math
-import shlex
-import time
 import os
-from pathlib import Path
+import shlex
 import subprocess
+import time
+from pathlib import Path
 
 import cliff.command
 
@@ -327,7 +327,7 @@ def _build_batch_script(
         f"{_definitions(run_desc, desc_file, run_dir, results_dir, no_deflate)}\n"
     )
     if "modules to load" in run_desc:
-        script = f"{script}\n" f"{_modules(run_desc['modules to load'])}\n"
+        script = f"{script}\n{_modules(run_desc['modules to load'])}\n"
     script = (
         f"{script}\n"
         f"{_execute(nemo_processors, xios_processors, no_deflate, max_deflate_jobs)}\n"
@@ -340,7 +340,7 @@ def _build_batch_script(
 def _pbs_directives(run_desc, n_processors, results_dir):
     email = get_run_desc_value(run_desc, ("email",))
     pbs_directives = "".join(
-        (f"{api.pbs_common(run_desc, n_processors, email, results_dir)}\n")
+        f"{api.pbs_common(run_desc, n_processors, email, results_dir)}\n"
     )
     if "PBS resources" in run_desc:
         pbs_directives = "".join(
@@ -457,7 +457,7 @@ def _td2hms(timedelta):
     seconds = int(timedelta.total_seconds())
     periods = (("hour", 60 * 60), ("minute", 60), ("second", 1))
     hms = []
-    for period_name, period_seconds in periods:
+    for _, period_seconds in periods:
         period_value, seconds = divmod(seconds, period_seconds)
         hms.append(period_value)
     return f"{hms[0]}:{hms[1]:02d}:{hms[2]:02d}"

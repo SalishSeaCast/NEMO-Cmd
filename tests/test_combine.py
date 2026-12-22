@@ -18,11 +18,11 @@
 
 """NEMO-Cmd combine sub-command plug-in unit tests"""
 
-from pathlib import Path
 import shlex
 import subprocess
+from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import call, Mock, patch
+from unittest.mock import Mock, call, patch
 
 import cliff.app
 import pytest

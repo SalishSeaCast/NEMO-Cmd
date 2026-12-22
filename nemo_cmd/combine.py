@@ -25,9 +25,9 @@ files with the same name-root.
 import logging
 import os
 import shlex
-from pathlib import Path
 import shutil
 import subprocess
+from pathlib import Path
 
 import cliff.command
 import yaml

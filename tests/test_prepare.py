@@ -20,13 +20,13 @@
 
 from datetime import datetime
 from pathlib import Path
-from unittest.mock import call, Mock, patch
+from unittest.mock import Mock, call, patch
 
 import attr
 import cliff.app
-from dateutil import tz
 import git
 import pytest
+from dateutil import tz
 
 import nemo_cmd.prepare
 
@@ -1098,7 +1098,7 @@ class TestMakeForcingLinks:
             },
         }
         patch_symlink_to = patch("nemo_cmd.prepare.Path.symlink_to", autospec=True)
-        with patch_symlink_to as m_symlink_to:
+        with patch_symlink_to:
             nemo_cmd.prepare.make_forcing_links(run_desc, Path("run_dir"))
         m_chk_atmos_frc_link.assert_called_once_with(
             Path("run_dir"), Path(p_atmos_ops), "namelist_cfg"
@@ -1123,7 +1123,7 @@ class TestMakeForcingLinks:
             },
         }
         patch_symlink_to = patch("nemo_cmd.prepare.Path.symlink_to", autospec=True)
-        with patch_symlink_to as m_symlink_to:
+        with patch_symlink_to:
             with pytest.raises(SystemExit):
                 nemo_cmd.prepare.make_forcing_links(run_desc, Path("run_dir"))
 

@@ -23,8 +23,8 @@ from types import SimpleNamespace
 
 import pytest
 
-import nemo_cmd.main
 import nemo_cmd.gather
+import nemo_cmd.main
 
 
 @pytest.fixture

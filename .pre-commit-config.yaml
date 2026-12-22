@@ -14,8 +14,10 @@ repos:
       - id: check-yaml
       - id: check-toml
       - id: check-added-large-files
-  # Code formatting with black
-  - repo: https://github.com/psf/black-pre-commit-mirror
-    rev: 26.12.0
+  # Code linting and formatting with ruff
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.8
     hooks:
-      - id: black
+      - id: ruff-check
+        args: [--fix]
+      - id: ruff-format
