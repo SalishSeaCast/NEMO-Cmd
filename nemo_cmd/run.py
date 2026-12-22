@@ -370,7 +370,7 @@ def _pbs_resources(resources, n_processors):
 
 
 def _sbatch_directives(
-    run_desc, n_processors, results_dir, max_tasks_per_node=32, memory_per_node=0
+    run_desc, n_processors, results_dir, max_tasks_per_node=192, memory_per_node=0
 ):
     """Return the SBATCH directives used to run NEMO on a cluster that uses the
     Slurm Workload Manager for job scheduling.
@@ -380,7 +380,7 @@ def _sbatch_directives(
     with plenty of buffer space.
 
     The string that is returned is intended for inclusion in a bash script
-    that will submitted be to the cluster queue manager via the
+    that will be submitted to the cluster queue manager via the
     :command:`sbatch` command.
 
     :param dict run_desc: Run description dictionary.
@@ -396,14 +396,12 @@ def _sbatch_directives(
     :param int max_tasks_per_node: Maximum number of compute tasks allowed
                                    per node. This should typically be the
                                    same as the number of processors per node;
-                                   e.g. 32 on cedar/graham.computecanada.ca.
+                                   e.g. 192 on nibi.alliancecan.ca.
 
-    :param str memory_per_node: Memory to request on each compute node. This
-                                should typically be slightly less than the
-                                total memory per node available to allow room
-                                for the operating system;
-                                e.g. 127G of the 128G available per node on
-                                cedar/graham.computecanada.ca.
+    :param memory_per_node: Memory to request on each compute node.
+                            The default value of ``0`` requests all of the
+                            node's memory.
+    :type memory_per_node: int or str
 
     :returns: SBATCH directives for run script.
     :rtype: Unicode str
