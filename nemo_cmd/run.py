@@ -417,7 +417,7 @@ def _sbatch_directives(
             get_run_desc_value(run_desc, ("walltime",)), "%H:%M:%S"
         ).time()
         td = datetime.timedelta(hours=t.hour, minutes=t.minute, seconds=t.second)
-    walltime = _td2hms(td)
+    walltime = api.td2hms(td)
     email = get_run_desc_value(run_desc, ("email",))
     sbatch_directives = (
         f"#SBATCH --job-name={run_id}\n"
@@ -442,25 +442,6 @@ def _sbatch_directives(
         f"#SBATCH --error={results_dir / 'stderr'}\n"
     )
     return sbatch_directives
-
-
-def _td2hms(timedelta):
-    """Return a string that is the timedelta value formated as H:M:S
-    with leading zeros on the minutes and seconds values.
-
-    :param :py:obj:`datetime.timedelta` timedelta: Time interval to format.
-
-    :returns: H:M:S string with leading zeros on the minutes and seconds
-              values.
-    :rtype: str
-    """
-    seconds = int(timedelta.total_seconds())
-    periods = (("hour", 60 * 60), ("minute", 60), ("second", 1))
-    hms = []
-    for _, period_seconds in periods:
-        period_value, seconds = divmod(seconds, period_seconds)
-        hms.append(period_value)
-    return f"{hms[0]}:{hms[1]:02d}:{hms[2]:02d}"
 
 
 def _definitions(run_desc, run_desc_file, run_dir, results_dir, no_deflate):
