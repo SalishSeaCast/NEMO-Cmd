@@ -5,6 +5,10 @@ Change Log
 v26.3 (unreleased)
 ==================
 
+* Change the default ``max_tasks_per_node`` parameter of
+  ``nemo_cmd.run._sbatch_directives()`` from ``32`` to ``192``
+  to reflect compute nodes on Alliance Canada clusters, e.g. ``nibi.alliancecan.ca``.
+
 * Change from ``black`` to `Ruff`_ (via ``pre-commit``) for code formatting and linting.
 
   .. _Ruff: https://github.com/astral-sh/ruff

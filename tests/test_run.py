@@ -432,7 +432,7 @@ class TestRun:
             }
         }
         queue_job_cmd = "sbatch"
-        with patch("nemo_cmd.run.os.getenv", return_value="cedar"):
+        with patch("nemo_cmd.run.os.getenv", return_value="nibi"):
             qsb_msg = nemo_cmd.run.run(
                 Path("nemo.yaml"),
                 str(p_results_dir),
@@ -703,7 +703,7 @@ class TestBuiltBatchScript:
         script = nemo_cmd.run._build_batch_script(
             run_desc,
             "NEMO.yaml",
-            nemo_processors=42,
+            nemo_processors=189,
             xios_processors=1,
             no_deflate=no_deflate,
             max_deflate_jobs=4,
@@ -715,8 +715,8 @@ class TestBuiltBatchScript:
             "#!/bin/bash\n"
             "\n"
             "#SBATCH --job-name=foo\n"
-            "#SBATCH --nodes=2\n"
-            "#SBATCH --ntasks-per-node=32\n"
+            "#SBATCH --nodes=1\n"
+            "#SBATCH --ntasks-per-node=192\n"
             "#SBATCH --mem=0\n"
             "#SBATCH --time=1:02:03\n"
             "#SBATCH --mail-user=me@example.com\n"
@@ -749,7 +749,7 @@ class TestBuiltBatchScript:
             'echo "working dir: $(pwd)"\n'
             "\n"
             'echo "Starting run at $(date)"\n'
-            "mpirun -np 42 ./nemo.exe : -np 1 ./xios_server.exe\n"
+            "mpirun -np 189 ./nemo.exe : -np 1 ./xios_server.exe\n"
             "MPIRUN_EXIT_CODE=$?\n"
             'echo "Ended run at $(date)"\n'
             "\n"
@@ -857,9 +857,10 @@ class TestSbatchDirectives:
         "email": "somebody@example.com",
     }
 
-    @patch("nemo_cmd.run.logger", autospec=True)
-    @pytest.mark.parametrize("n_processors, n_nodes", [(1, 1), (32, 1), (43, 2)])
-    def test_sbatch_directives(self, m_logger, n_processors, n_nodes):
+    @pytest.mark.parametrize(
+        "n_processors, n_nodes", [(1, 1), (190, 1), (192, 1), (193, 2)]
+    )
+    def test_sbatch_directives(self, caplog, n_processors, n_nodes):
         results_dir = Path()
         directives = nemo_cmd.run._sbatch_directives(
             self.run_desc, n_processors, results_dir
@@ -867,7 +868,7 @@ class TestSbatchDirectives:
         expected = (
             f"#SBATCH --job-name=test\n"
             f"#SBATCH --nodes={n_nodes}\n"
-            f"#SBATCH --ntasks-per-node=32\n"
+            f"#SBATCH --ntasks-per-node=192\n"
             f"#SBATCH --mem=0\n"
             f"#SBATCH --time=1:24:42\n"
             f"#SBATCH --mail-user={self.run_desc['email']}\n"
@@ -877,15 +878,15 @@ class TestSbatchDirectives:
             f"#SBATCH --error=stderr\n"
         )
         assert directives == expected
-        assert m_logger.warning.called
+        assert len(caplog.records) == 1
+        assert caplog.records[0].levelname == "WARNING"
 
-    @patch("nemo_cmd.run.logger", autospec=True)
-    def test_account_directive(self, m_logger):
+    def test_account_directive(self, caplog):
         results_dir = Path()
-        with patch.dict(self.run_desc, account="def-allen"):
-            directives = nemo_cmd.run._sbatch_directives(self.run_desc, 43, results_dir)
+        run_desc = {**self.run_desc, "account": "def-allen"}
+        directives = nemo_cmd.run._sbatch_directives(run_desc, 190, results_dir)
         assert "#SBATCH --account=def-allen\n" in directives
-        assert not m_logger.warning.called
+        assert not caplog.records
 
 
 class TestDefinitions:
