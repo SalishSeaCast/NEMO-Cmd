@@ -2,7 +2,7 @@
 Change Log
 **********
 
-v26.3 (unreleased)
+v26.3 (2026-12-22)
 ==================
 
 * Change the default ``max_tasks_per_node`` parameter of
